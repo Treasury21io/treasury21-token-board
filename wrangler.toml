@@ -1,0 +1,20 @@
+name = "treasury21"
+compatibility_date = "2026-12-12"
+pages_build_output_dir = "./dist"
+
+[vars]
+SITE_URL = "https://treasury21.co"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+# Replace database_id after `npx wrangler d1 create treasury21`.
+# A placeholder avoids accidentally provisioning a database on deploy.
+[[d1_databases]]
+binding = "DB"
+database_name = "treasury21"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

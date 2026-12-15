@@ -1,0 +1,30 @@
+{
+  "name": "treasury21",
+  "private": true,
+  "type": "module",
+  "description": "Craigslist-style open-source board where people post projects and point unused AI tokens at small, testable tasks.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "emit-seed": "tsx scripts/emit-seed.ts",
+    "dev": "npm run build && wrangler pages dev dist",
+    "preview": "tsx scripts/preview.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "hono": "^5.0.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@hono/node-server": "^2.1.11",
+    "miniflare": "^5.20261208.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

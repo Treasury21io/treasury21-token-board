@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+.DS_Store
+worker-configuration.d.ts
