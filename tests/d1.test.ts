@@ -5,6 +5,7 @@ import { D1Storage } from "../src/d1-storage";
 import { MemoryStorage } from "../src/memory-storage";
 import { splitSql, type SqlDatabase } from "../src/sql";
 import { SEED } from "../src/seed";
+import { REVIEW_CAMPAIGNS } from "../src/review-seed";
 
 describe("D1", () => {
   let dispose: (() => Promise<void>) | undefined;
@@ -23,6 +24,8 @@ describe("D1", () => {
       readFileSync(new URL("../migrations/0002_seed.sql", import.meta.url), "utf8"),
       readFileSync(new URL("../migrations/0003_guardrails.sql", import.meta.url), "utf8"),
       readFileSync(new URL("../migrations/0004_page_views.sql", import.meta.url), "utf8"),
+      readFileSync(new URL("../migrations/0005_review.sql", import.meta.url), "utf8"),
+      readFileSync(new URL("../migrations/0006_review_seed.sql", import.meta.url), "utf8"),
     ].join("\n");
     for (const statement of splitSql(sql)) {
       await db.prepare(statement).run();
@@ -81,5 +84,27 @@ describe("D1", () => {
     expect(summary.pages[0]).toEqual({ path: "/", human: 2, bot: 1 });
     expect(summary.referrers).toEqual([{ referrer: "x", views: 2 }]);
     expect((await storage.trafficSummary("2026-12-16")).days).toHaveLength(1);
+  });
+
+  it("loads the same review tasks as the in-memory seed and can lease one", async () => {
+    const memory = new MemoryStorage();
+    memory.loadReviewSeed();
+    const now = "2026-12-16T12:00:00.000Z";
+    const fromD1 = await storage.reviews.listCampaigns(now);
+    const fromMemory = await memory.reviews.listCampaigns(now);
+    expect(fromD1.map((campaign) => [campaign.slug, campaign.openTasks, campaign.status])).toEqual(
+      fromMemory.map((campaign) => [campaign.slug, campaign.openTasks, campaign.status]),
+    );
+    for (const campaign of REVIEW_CAMPAIGNS) {
+      const d1 = await storage.reviews.getCampaign(campaign.slug, now);
+      const mem = await memory.reviews.getCampaign(campaign.slug, now);
+      expect(d1?.tasks.map((task) => [task.code, task.title, task.area])).toEqual(
+        mem?.tasks.map((task) => [task.code, task.title, task.area]),
+      );
+    }
+    const claimed = await storage.reviews.claim("bip360", "TASK-000001", "octocat", "1", now);
+    expect(claimed.ok).toBe(true);
+    const again = await storage.reviews.claim("bip360", "TASK-000002", "octocat", "1", now);
+    expect(again.ok).toBe(false);
   });
 });

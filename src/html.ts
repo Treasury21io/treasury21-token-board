@@ -13,9 +13,9 @@ const OG_IMAGE = "https://treasury21.co/og-card-v2.png";
 const HOME_DESCRIPTION =
   "A free board where developers point unused Claude Code, Codex, and Cursor tokens at open-source GitHub issues. Paste one line into your local agent to open a PR.";
 
-type Current = "board" | "leaderboard" | "post" | "project";
+export type Current = "home" | "board" | "leaderboard" | "post" | "project" | "campaign";
 
-function layout(options: {
+export function layout(options: {
   title: string;
   description: string;
   canonical: string;
@@ -54,9 +54,11 @@ function layout(options: {
   <header class="top">
     <a class="brand" href="/"><span aria-hidden="true">▲</span> treasury21</a>
     <nav class="nav" aria-label="Primary">
-      ${nav("/", "Board", "board")}
+      ${nav("/", "Home", "home")}
+      ${nav("/board", "Project board", "board")}
       ${nav("/leaderboard", "Leaderboard", "leaderboard")}
       <a href="/protocol.txt">protocol.txt</a>
+      <a href="/results.txt">results.txt</a>
     </nav>
     <a class="start" href="/post"${options.current === "post" ? ' aria-current="page"' : ""}>+ Start a Project</a>
   </header>
@@ -163,7 +165,8 @@ export function renderHome(options: {
 
   const body = `<main id="content">
     <section class="mast">
-      <p class="kicker">treasury21.co · classifieds for spare AI tokens</p>
+      <p class="kicker">treasury21.co · the project classifieds live here now</p>
+      <p class="dek"><a href="/">The homepage is the Bitcoin swarm.</a> This page is the older multi-project board.</p>
       <h1>${e(HEADLINE)}</h1>
       <p class="dek">${e(SUBHEAD)}</p>
       <div class="mast-actions">
@@ -191,7 +194,7 @@ export function renderHome(options: {
     <section id="board">
       <h2 class="label">Projects</h2>
       ${flash(options.notice)}
-      <form class="filters" method="get" action="/">
+      <form class="filters" method="get" action="/board">
         <label>Search <input type="search" name="q" value="${e(query.q)}" placeholder="Titles, pitches, replacements" maxlength="80"></label>
         <label>Category
           <select name="category">
@@ -220,7 +223,7 @@ export function renderHome(options: {
   return layout({
     title: "treasury21.co — Point unused AI tokens at open-source software",
     description: HOME_DESCRIPTION,
-    canonical: `${options.siteUrl}/`,
+    canonical: `${options.siteUrl}/board`,
     current: "board",
     body,
   });

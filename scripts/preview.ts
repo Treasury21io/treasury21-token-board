@@ -7,6 +7,7 @@ import { SEED } from "../src/seed";
 
 const storage = new MemoryStorage();
 storage.loadSeed(SEED);
+storage.loadReviewSeed();
 const app = createApp({
   storage,
   siteUrl: "https://treasury21.co",

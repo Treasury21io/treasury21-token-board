@@ -217,6 +217,9 @@ describe("edge cache and counter", () => {
     expect(key("/post?repo=https://github.com/a/b")).toBeNull();
     expect(key("/project/quorum?new=1")).toBeNull();
     expect(key("/", { cookie: "t21_voter=11111111-1111-4111-8111-111111111111" })).toBeNull();
+    expect(key("/c/bip360", { cookie: "t21_session=abc" })).toBeNull();
+    expect(key("/board")).not.toBeNull();
+    expect(key("/c/bip360")).not.toBeNull();
     expect(key("/api/projects")).toBeNull();
     expect(key("/protocol.txt")).toBeNull();
     expect(cacheKeyFor(new Request(ORIGIN + "/", { method: "POST" }))).toBeNull();
@@ -225,6 +228,7 @@ describe("edge cache and counter", () => {
   it("serves anonymous pages from cache for a minute, counts every view, and bypasses voters", async () => {
     const storage = new MemoryStorage();
     storage.loadSeed(SEED);
+    storage.loadReviewSeed();
     let calls = 0;
     const app = createApp({ storage, siteUrl: ORIGIN, pepper: "p", github: async () => ({ ok: true, licenseSpdx: "MIT" }) });
     const counted = { fetch: (r: Request, e: unknown, c: { waitUntil(p: Promise<unknown>): void }) => ((calls += 1), app.fetch(r, e, c as never)) };
@@ -240,7 +244,7 @@ describe("edge cache and counter", () => {
     expect(first.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=" + CACHE_SECONDS);
     const second = await handleEdge(request(), {}, c, counted, options);
     expect(second.headers.get("x-t21-cache")).toBe("HIT");
-    expect(await second.text()).toContain("Point my tokens at a project");
+    expect(await second.text()).toContain("Pick how your agent helps Bitcoin today.");
     expect(calls).toBe(1);
     await c.flush();
 

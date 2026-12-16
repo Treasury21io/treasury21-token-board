@@ -1,4 +1,5 @@
 import type { TrafficSummary } from "./analytics";
+import { MemoryReviewPort, ReviewService } from "./review-service";
 import type { TaskStatus } from "./types";
 import { contributorPoints } from "./score";
 import type { FlagReason } from "./guardrails";
@@ -89,6 +90,8 @@ function compareText(left: string, right: string): number {
 }
 
 export class MemoryStorage implements Storage {
+  private readonly reviewPort = new MemoryReviewPort();
+  readonly reviews = new ReviewService(this.reviewPort);
   private projects: ProjectRow[] = [];
   private tasks: Task[] = [];
   private votes: VoteRow[] = [];
@@ -133,6 +136,10 @@ export class MemoryStorage implements Storage {
   }
 
   async ping(): Promise<void> {}
+
+  loadReviewSeed(): void {
+    this.reviewPort.loadSeed();
+  }
 
   loadSeed(projects: SeedProjectInput[]): void {
     for (const project of projects) {

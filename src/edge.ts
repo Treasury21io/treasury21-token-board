@@ -23,7 +23,8 @@ const TRACKING_PARAMS = new Set([
   "gclid",
 ]);
 const PROJECT_PAGE = /^\/project\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const CACHEABLE_FIXED = new Set(["/", "/leaderboard", "/post", "/sitemap.xml"]);
+const CAMPAIGN_PAGE = /^\/c\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/results)?$/;
+const CACHEABLE_FIXED = new Set(["/", "/board", "/leaderboard", "/post", "/sitemap.xml"]);
 
 export interface CacheLike {
   match(request: Request): Promise<Response | undefined>;
@@ -40,10 +41,11 @@ export interface EdgeApp<Env> {
 
 export function cacheKeyFor(request: Request): Request | null {
   if (request.method !== "GET") return null;
-  if (readCookie(request.headers.get("cookie") ?? undefined, "t21_voter") !== null) return null;
+  const cookie = request.headers.get("cookie") ?? undefined;
+  if (readCookie(cookie, "t21_voter") !== null || readCookie(cookie, "t21_session") !== null) return null;
   const url = new URL(request.url);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
-  if (!CACHEABLE_FIXED.has(path) && !PROJECT_PAGE.test(path)) return null;
+  if (!CACHEABLE_FIXED.has(path) && !PROJECT_PAGE.test(path) && !CAMPAIGN_PAGE.test(path)) return null;
   for (const key of url.searchParams.keys()) {
     if (!TRACKING_PARAMS.has(key)) return null;
   }

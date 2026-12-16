@@ -1,5 +1,6 @@
 import type { TrafficSummary } from "./analytics";
 import type { CategorySlug } from "./categories";
+import type { ReviewService } from "./review-service";
 
 export type TaskStatus = "open" | "claimed" | "pr_submitted" | "merged";
 
@@ -103,6 +104,7 @@ export type FlagResult =
   | { ok: false; reason: "missing" };
 
 export interface Storage {
+  readonly reviews: ReviewService;
   ping(): Promise<void>;
   slugTaken(slug: string): Promise<boolean>;
   listProjects(query: ListQuery, voter: Voter): Promise<ProjectSummary[]>;

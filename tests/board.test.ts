@@ -65,7 +65,7 @@ describe("seed and protocol", () => {
 describe("board", () => {
   it("renders the hook, categories, starter projects, and top-voted default", async () => {
     const { app } = testApp();
-    const response = await app.request(`${ORIGIN}/`);
+    const response = await app.request(`${ORIGIN}/board`);
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain(HEADLINE);
@@ -94,14 +94,14 @@ describe("board", () => {
 
   it("sorts by newest, activity, and open tasks", async () => {
     const { app } = testApp();
-    const read = async (sort: string) => listingSlugs(await (await app.request(`${ORIGIN}/?sort=${sort}`)).text());
+    const read = async (sort: string) => listingSlugs(await (await app.request(`${ORIGIN}/board?sort=${sort}`)).text());
     expect((await read("new"))[0]).toBe("anvil");
     expect((await read("active"))[0]).toBe("ledgerline");
     expect((await read("open"))[0]).toBe("framecut");
     expect((await read("nope"))[0]).toBe("quorum");
-    const finance = listingSlugs(await (await app.request(`${ORIGIN}/?category=finance`)).text());
+    const finance = listingSlugs(await (await app.request(`${ORIGIN}/board?category=finance`)).text());
     expect(finance).toEqual(["ledgerline"]);
-    const found = listingSlugs(await (await app.request(`${ORIGIN}/?q=post-quantum`)).text());
+    const found = listingSlugs(await (await app.request(`${ORIGIN}/board?q=post-quantum`)).text());
     expect(found).toEqual(["quorum"]);
   });
 
@@ -120,7 +120,7 @@ describe("board", () => {
     expect(protocol.indexOf("Non-destructive layer stack")).toBeLessThan(protocol.indexOf("DO NOT START"));
     expect(protocol).toContain("Levels adjustment against a gray-ramp fixture");
     expect(protocol.indexOf("DO NOT START")).toBeLessThan(protocol.indexOf("Levels adjustment against a gray-ramp fixture"));
-    const index = await (await app.request(`${ORIGIN}/protocol.txt`)).text();
+    const index = await (await app.request(`${ORIGIN}/board/protocol.txt`)).text();
     for (const project of SEED) expect(index).toContain(`/protocol/${project.slug}.txt`);
     expect(await (await app.request(`${ORIGIN}/protocol/missing.txt`)).status).toBe(404);
     expect((await app.request(`${ORIGIN}/nope`)).status).toBe(404);
@@ -310,7 +310,7 @@ describe("votes", () => {
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('data-vote-count="quorum">130');
 
-    const ordered = listingSlugs(await (await app.request(`${ORIGIN}/`)).text());
+    const ordered = listingSlugs(await (await app.request(`${ORIGIN}/board`)).text());
     expect(ordered[0]).toBe("quorum");
   });
 

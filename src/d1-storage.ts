@@ -1,6 +1,8 @@
 import type { TrafficSummary } from "./analytics";
 import type { FlagReason } from "./guardrails";
 import { contributorPoints } from "./score";
+import { D1ReviewPort } from "./d1-review";
+import { ReviewService } from "./review-service";
 import type { SqlDatabase, SqlValue } from "./sql";
 import type {
   Contributor,
@@ -128,7 +130,11 @@ function mapTask(row: Record<string, SqlValue>): Task {
 }
 
 export class D1Storage implements Storage {
-  constructor(private readonly db: SqlDatabase) {}
+  readonly reviews: ReviewService;
+
+  constructor(private readonly db: SqlDatabase) {
+    this.reviews = new ReviewService(new D1ReviewPort(db));
+  }
 
   async ping(): Promise<void> {
     await this.db.prepare("SELECT 1 AS ok").first();
