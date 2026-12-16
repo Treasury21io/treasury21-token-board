@@ -26,7 +26,7 @@ describe("submission guardrails", () => {
     expect(calls[0]?.url).toBe("https://api.github.com/repos/example-org/harbor-notes");
     const page = await (await app.request(`${ORIGIN}/project/${body.project.slug}`)).text();
     expect(page).toContain('class="badge license">MPL-2.0');
-    const home = await (await app.request(`${ORIGIN}/?q=Harbor`)).text();
+    const home = await (await app.request(`${ORIGIN}/board?q=Harbor`)).text();
     expect(home).toContain('class="badge license">MPL-2.0');
   });
 

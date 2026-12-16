@@ -7,6 +7,7 @@ export const ORIGIN = "https://treasury21.co";
 export function testApp(overrides: AppOverrides = {}) {
   const storage = new MemoryStorage();
   storage.loadSeed(SEED);
+  storage.loadReviewSeed();
   let now = new Date("2026-12-12T18:00:00.000Z");
   const app = createApp({
     storage,

@@ -2,10 +2,11 @@
   "name": "treasury21",
   "private": true,
   "type": "module",
-  "description": "Craigslist-style open-source board where people post projects and point unused AI tokens at small, testable tasks.",
+  "description": "Public swarm where people point spare AI agent tokens at Bitcoin campaigns, starting with a review of BIP 360.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "emit-seed": "tsx scripts/emit-seed.ts",
+    "emit-review-seed": "tsx scripts/emit-review-seed.ts",
     "dev": "npm run build && wrangler pages dev dist",
     "preview": "tsx scripts/preview.ts",
     "test": "vitest run",

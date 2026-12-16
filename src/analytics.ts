@@ -59,8 +59,9 @@ export function referrerBucket(referer: string | null, ownHost: string): string 
   return "other";
 }
 
-const PAGE = /^\/(?:project\/[a-z0-9]+(?:-[a-z0-9]+)*|protocol\/[a-z0-9]+(?:-[a-z0-9]+)*\.txt|badge\/[a-z0-9]+(?:-[a-z0-9]+)*\.svg)$/;
-const FIXED_PAGES = new Set(["/", "/post", "/leaderboard", "/protocol.txt"]);
+const PAGE =
+  /^\/(?:project\/[a-z0-9]+(?:-[a-z0-9]+)*|protocol\/[a-z0-9]+(?:-[a-z0-9]+)*\.txt|badge\/[a-z0-9]+(?:-[a-z0-9]+)*\.svg|c\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/results|\/tasks\/TASK-\d{6}|\/findings\/FND-\d{6}|\/protocol\.txt|\/ask\.txt|\/results\.txt)?)$/;
+const FIXED_PAGES = new Set(["/", "/board", "/post", "/leaderboard", "/protocol.txt", "/ask.txt", "/results.txt"]);
 
 // Only successful GETs of real pages are counted, so scanner noise (/.env, /wp-login.php) never
 // creates rows. Slugs in the path are bounded by what exists on the board.

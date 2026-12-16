@@ -2,6 +2,14 @@ name = "treasury21"
 compatibility_date = "2026-12-12"
 pages_build_output_dir = "./dist"
 
+# Secrets are not stored here. Set them with `npx wrangler pages secret put`:
+#   IP_HASH_PEPPER  pepper for the existing IP hash
+#   ADMIN_TOKEN     maintainer accept/reject for pending findings
+#   JUDGE_API_KEY   optional; unset leaves findings in pending review
+#   JUDGE_API_URL   optional OpenAI-compatible chat completions URL
+#   JUDGE_MODEL     optional model name
+#   GITHUB_TOKEN    optional; only used to read the public sign-in gist
+
 [vars]
 SITE_URL = "https://treasury21.co"
 

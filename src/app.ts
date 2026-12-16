@@ -5,7 +5,11 @@ import { badgeHtml, badgeMarkdown, badgeSvg } from "./badge";
 import { D1Storage } from "./d1-storage";
 import { verifyGithubRepo, type GithubVerifier } from "./github";
 import { isFlagReason, screenSubmission } from "./guardrails";
-import { renderHome, renderLeaderboard, renderNotFound, renderPost, renderProject } from "./html";
+import { renderLeaderboard, renderNotFound, renderPost, renderProject } from "./html";
+import { lookupGist } from "./github-identity";
+import type { JudgeConfig } from "./judge";
+import { judgeConfigFrom, registerReviewRoutes, swarmHome, swarmProtocolText } from "./review-routes";
+import type { GistOwner } from "./review-service";
 import { buildPrefillDraft, fetchRepoPrefill, type GithubPrefiller } from "./prefill";
 import { clientIp, isUuid, readCookie, sameOrigin, sha256, siteOrigin, voterCookie } from "./http";
 import { NOTICES, type NoticeCode, noticeText } from "./notices";
@@ -16,11 +20,16 @@ import { escapeHtml, isSlug, normalizeHandle, normalizePrUrl, slugify } from "./
 import type { ListQuery, ProjectSummary, Sort, Storage, Voter } from "./types";
 import { validateProject, validateTask } from "./validate";
 
-type AppEnv = {
+export type AppEnv = {
   Bindings: {
     DB?: SqlDatabase;
     SITE_URL?: string;
     IP_HASH_PEPPER?: string;
+    ADMIN_TOKEN?: string;
+    JUDGE_API_KEY?: string;
+    JUDGE_API_URL?: string;
+    JUDGE_MODEL?: string;
+    GITHUB_TOKEN?: string;
   };
   Variables: {
     storage: Storage;
@@ -29,6 +38,9 @@ type AppEnv = {
     pepper: string;
     github: GithubVerifier;
     prefill: GithubPrefiller;
+    adminToken: string;
+    judgeConfig: JudgeConfig;
+    gistLookup: (gistId: string) => Promise<GistOwner | null>;
   };
 };
 
@@ -39,6 +51,9 @@ export interface AppOverrides {
   pepper?: string;
   github?: GithubVerifier;
   prefill?: GithubPrefiller;
+  adminToken?: string;
+  judge?: JudgeConfig;
+  gistLookup?: (gistId: string) => Promise<GistOwner | null>;
 }
 
 const LIMITS = {
@@ -240,6 +255,10 @@ export function createApp(overrides: AppOverrides = {}) {
     c.set("pepper", overrides.pepper ?? c.env?.IP_HASH_PEPPER ?? "treasury21-board-v1");
     c.set("github", overrides.github ?? verifyGithubRepo);
     c.set("prefill", overrides.prefill ?? fetchRepoPrefill);
+    c.set("adminToken", overrides.adminToken ?? c.env?.ADMIN_TOKEN ?? "");
+    c.set("judgeConfig", judgeConfigFrom(c.env, overrides.judge));
+    const githubToken = c.env?.GITHUB_TOKEN;
+    c.set("gistLookup", overrides.gistLookup ?? ((gistId: string) => lookupGist(gistId, githubToken)));
     await next();
     if (!c.res.headers.get("Cache-Control") || c.res.headers.get("Cache-Control") === "no-store") {
       const path = new URL(c.req.url).pathname;
@@ -253,23 +272,16 @@ export function createApp(overrides: AppOverrides = {}) {
   });
 
   app.get("/", async (c) => {
-    const { storage, siteUrl } = bag(c);
-    const identity = await identify(c);
-    const { query, q, category, sort } = listQuery(c);
-    const directory = await storage.listProjects({ sort: "top" }, identity);
-    const projects =
-      !q && !category && sort === "top" ? directory : await storage.listProjects(query, identity);
-    const stats = await storage.stats();
-    return c.html(
-      renderHome({
-        siteUrl,
-        stats,
-        directory,
-        projects,
-        query: { q, category, sort },
-        notice: c.req.query("notice"),
-      }),
-    );
+    const q = c.req.query("q");
+    const category = c.req.query("category");
+    const sort = c.req.query("sort");
+    const notice = c.req.query("notice");
+    if (q || category || sort || notice) {
+      const target = new URL(c.req.url);
+      target.pathname = "/board";
+      return c.redirect(`${target.pathname}${target.search}`, 302);
+    }
+    return swarmHome(c);
   });
 
   app.get("/leaderboard", async (c) => {
@@ -307,7 +319,17 @@ export function createApp(overrides: AppOverrides = {}) {
   app.get("/sitemap.xml", async (c) => {
     const siteUrl = c.get("siteUrl");
     const projects = await c.get("storage").listProjects({ sort: "new" }, { token: null, ipHash: "" });
-    const paths = ["/", "/post", "/leaderboard", ...projects.map((project) => "/project/" + project.slug)];
+    const campaigns = await c.get("storage").reviews.listCampaigns(c.get("now")().toISOString());
+    const paths = [
+      "/",
+      "/board",
+      "/post",
+      "/leaderboard",
+      "/ask.txt",
+      "/results.txt",
+      ...campaigns.flatMap((campaign) => [`/c/${campaign.slug}`, `/c/${campaign.slug}/results`]),
+      ...projects.map((project) => "/project/" + project.slug),
+    ];
     const xml =
       '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       paths.map((path) => "  <url><loc>" + escapeHtml(siteUrl + path) + "</loc></url>").join("\n") +
@@ -351,6 +373,10 @@ export function createApp(overrides: AppOverrides = {}) {
   });
 
   app.get("/protocol.txt", async (c) => {
+    return c.text(await swarmProtocolText(c));
+  });
+
+  app.get("/board/protocol.txt", async (c) => {
     const projects = await c.get("storage").listProjects({ sort: "top" }, { token: null, ipHash: "" });
     return c.text(boardProtocol(c.get("siteUrl"), projects));
   });
@@ -457,7 +483,7 @@ export function createApp(overrides: AppOverrides = {}) {
         duplicate: result.duplicate,
       });
     }
-    if (result.hidden) return c.redirect("/?notice=flag-hidden", 303);
+    if (result.hidden) return c.redirect("/board?notice=flag-hidden", 303);
     return c.redirect(withNotice(`/project/${slug}`, result.duplicate ? "flag-duplicate" : "flagged"), 303);
   });
 
@@ -474,6 +500,8 @@ export function createApp(overrides: AppOverrides = {}) {
     c.header("Set-Cookie", voterCookie(token, new URL(c.req.url).protocol === "https:"));
     return voteResponse(c, slug, result, token);
   });
+
+  registerReviewRoutes(app);
 
   app.notFound((c) => {
     if (c.req.path.startsWith("/api/")) return c.json({ ok: false, error: "Not found." }, 404);

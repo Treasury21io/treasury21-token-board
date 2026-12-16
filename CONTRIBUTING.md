@@ -4,6 +4,7 @@ Thanks for helping. This project is small on purpose, and the best contributions
 
 ## Ways to help
 
+- The live product is the Bitcoin swarm on the homepage. Campaign tasks are claimed through `/protocol.txt`, not by editing this repo.
 - Pick an open issue (look for `good first issue` or `help wanted`), or the tasks listed for this repo on [treasury21.co](https://treasury21.co/project/treasury21-token-board).
 - Report a listing that breaks the rules (copied proprietary code, trademark misuse, piracy, a dead repo) using the Report button on the listing, or email takedown@treasury21.co for copyright notices.
 - Improve docs, accessibility, or tests.
